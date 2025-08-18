@@ -12,7 +12,7 @@ from ..schemas.paper import PaperSearchResult, PaperSearchRequest
 class SearchService:
     """Integrated search service for multiple academic databases."""
     
-    def __init__(self, pubmed_email: str = "user@example.com"):
+    def __init__(self, pubmed_email: str = "paper.explorer.user@example.com"):
         """
         Initialize search service with all providers.
         
