@@ -52,7 +52,7 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
         <thead className="bg-gray-50">
           <tr>
             {!showSelectionMode ? (
-              <th className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
+              <th colSpan={1} className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
                 <button
                   onClick={onSelectAll}
                   className="flex items-center justify-center w-5 h-5 text-blue-600 hover:text-blue-800 transition-colors"
@@ -74,16 +74,15 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
             
             <SortableHeader label="No" sortKey="id" sortConfig={sortConfig} onSort={onSort} className="w-[5%]" />
             <SortableHeader label="DL" sortKey="is_downloaded" sortConfig={sortConfig} onSort={onSort} className="w-[5%]" />
-            <SortableHeader label="出版日" sortKey="published_date" sortConfig={sortConfig} onSort={onSort} filterable showFilters={showFilters} filterValue={filters.published_date} onFilterChange={onFilterChange} className="w-[10%]" />
-            <SortableHeader label="掲載ジャーナル" sortKey="journal" sortConfig={sortConfig} onSort={onSort} filterable showFilters={showFilters} filterValue={filters.journal} onFilterChange={onFilterChange} className="w-[15%]" />
-            <SortableHeader label="著者" sortKey="authors" sortConfig={sortConfig} onSort={onSort} filterable showFilters={showFilters} filterValue={filters.authors} onFilterChange={onFilterChange} className="w-[15%]" />
-            <SortableHeader label="タイトル" sortKey="title" sortConfig={sortConfig} onSort={onSort} filterable showFilters={showFilters} filterValue={filters.title} onFilterChange={onFilterChange} className="w-[25%]" />
-            <SortableHeader label="概要(日本語)" sortKey="abstract_ja" sortConfig={sortConfig} onSort={onSort} filterable showFilters={showFilters} filterValue={filters.abstract_ja} onFilterChange={onFilterChange} className="w-[20%]" />
+            <SortableHeader label="出版日" sortKey="published_date" sortConfig={sortConfig} onSort={onSort} className="w-[10%]" />
+            <SortableHeader label="掲載ジャーナル" sortKey="journal" sortConfig={sortConfig} onSort={onSort} className="w-[15%]" />
+            <SortableHeader label="著者" sortKey="authors" sortConfig={sortConfig} onSort={onSort} className="w-[15%]" />
+            <SortableHeader label="タイトル" sortKey="title" sortConfig={sortConfig} onSort={onSort} className="w-[25%]" />
+            <SortableHeader label="概要(日本語)" sortKey="abstract_ja" sortConfig={sortConfig} onSort={onSort} className="w-[20%]" />
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
-          <StaggeredList staggerDelay={50} itemDuration={200}>
-            {filteredPapers.map((paper, index) => {
+          {filteredPapers.map((paper, index) => {
               const uniqueKey = paper.id || paper.arxiv_id || paper.pubmed_id || paper.title;
               return (
                 <tr 
@@ -144,7 +143,6 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
                 </tr>
               )})
             }
-          </StaggeredList>
         </tbody>
       </table>
     </div>
