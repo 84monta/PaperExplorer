@@ -1,0 +1,28 @@
+{
+  "name": "academic-paper-manager",
+  "version": "1.0.0",
+  "description": "Academic Paper Management and Analysis Application",
+  "main": "main.py",
+  "scripts": {
+    "setup": "python -m venv venv && pip install -r requirements.txt && cd frontend && npm install",
+    "dev": "python main.py",
+    "build": "cd frontend && npm run build && cd .. && python scripts/build.py",
+    "frontend:dev": "cd frontend && npm run dev",
+    "frontend:build": "cd frontend && npm run build",
+    "backend:dev": "cd backend && uvicorn app.main:app --reload --port 8000"
+  },
+  "keywords": [
+    "academic",
+    "papers",
+    "research",
+    "llm",
+    "arxiv",
+    "pubmed"
+  ],
+  "author": "Academic Paper Manager Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=16.0.0",
+    "python": ">=3.9.0"
+  }
+}

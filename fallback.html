@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Paper Manager</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+        }
+        
+        .logo {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+        }
+        
+        .status {
+            background: #e3f2fd;
+            border: 1px solid #2196f3;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        
+        .status.error {
+            background: #ffebee;
+            border-color: #f44336;
+        }
+        
+        .status.success {
+            background: #e8f5e8;
+            border-color: #4caf50;
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+        
+        button {
+            background: #2196f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.3s;
+        }
+        
+        button:hover {
+            background: #1976d2;
+        }
+        
+        button.secondary {
+            background: #757575;
+        }
+        
+        button.secondary:hover {
+            background: #616161;
+        }
+        
+        .api-list {
+            text-align: left;
+            margin: 20px 0;
+        }
+        
+        .api-item {
+            padding: 10px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #2196f3;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">📚</div>
+        <h1>Academic Paper Manager</h1>
+        <p class="subtitle">学術論文管理・分析システム</p>
+        
+        <div id="status" class="status">
+            <div class="loading"></div>
+            システムを初期化中...
+        </div>
+        
+        <div class="buttons">
+            <button onclick="checkSystem()">システム状態確認</button>
+            <button onclick="goToDebug()" class="secondary">デバッグページ</button>
+            <button onclick="goToAPI()" class="secondary">API ドキュメント</button>
+        </div>
+        
+        <div id="api-status" style="display: none;">
+            <h3>利用可能なAPI:</h3>
+            <div class="api-list">
+                <div class="api-item">GET /api/health - ヘルスチェック</div>
+                <div class="api-item">GET /api/papers/ - 論文一覧</div>
+                <div class="api-item">POST /api/search/ - 論文検索</div>
+                <div class="api-item">GET /api/qa/history - Q&A履歴</div>
+                <div class="api-item">GET /api/settings/ - 設定</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let systemStatus = {
+            backend: false,
+            frontend: false,
+            database: false
+        };
+
+        async function checkSystem() {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = '<div class="loading"></div> システム状態を確認中...';
+            
+            try {
+                // バックエンドAPI確認
+                const healthResponse = await fetch('/api/health');
+                const healthData = await healthResponse.json();
+                systemStatus.backend = healthResponse.ok;
+                
+                // フロントエンドファイル確認
+                const frontendResponse = await fetch('/assets/index-13f23bac.js');
+                systemStatus.frontend = frontendResponse.ok;
+                
+                updateStatus();
+                
+            } catch (error) {
+                statusDiv.innerHTML = `
+                    <div style="color: #f44336;">
+                        ❌ システムエラー: ${error.message}
+                    </div>
+                `;
+            }
+        }
+        
+        function updateStatus() {
+            const statusDiv = document.getElementById('status');
+            const apiStatusDiv = document.getElementById('api-status');
+            
+            if (systemStatus.backend && systemStatus.frontend) {
+                statusDiv.className = 'status success';
+                statusDiv.innerHTML = `
+                    ✅ システム正常動作中<br>
+                    <small>フロントエンドを再読み込みしています...</small>
+                `;
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 2000);
+            } else if (systemStatus.backend) {
+                statusDiv.className = 'status';
+                statusDiv.innerHTML = `
+                    ⚠️ バックエンドAPI: 正常<br>
+                    ❌ フロントエンド: 利用不可<br>
+                    <small>APIモードで動作中</small>
+                `;
+                apiStatusDiv.style.display = 'block';
+            } else {
+                statusDiv.className = 'status error';
+                statusDiv.innerHTML = `
+                    ❌ システムが正常に動作していません<br>
+                    <small>設定を確認してください</small>
+                `;
+            }
+        }
+        
+        function goToDebug() {
+            window.location.href = '/debug';
+        }
+        
+        function goToAPI() {
+            window.location.href = '/docs';
+        }
+        
+        // 初期化
+        window.onload = () => {
+            checkSystem();
+        };
+    </script>
+</body>
+</html>

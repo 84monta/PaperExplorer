@@ -1,0 +1,6 @@
+# Main project requirements (includes backend)
+-r backend/requirements.txt
+
+# Additional packaging dependencies
+pyinstaller>=6.10.0
+auto-py-to-exe>=2.41.0

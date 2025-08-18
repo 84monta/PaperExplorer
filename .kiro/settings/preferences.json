@@ -1,0 +1,12 @@
+{
+  "language": "ja",
+  "locale": "ja-JP",
+  "summary": {
+    "language": "japanese",
+    "format": "detailed"
+  },
+  "task": {
+    "summaryLanguage": "ja",
+    "completionMessageLanguage": "japanese"
+  }
+}

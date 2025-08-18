@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Paper Manager - Debug</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #results {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Academic Paper Manager - Debug Page</h1>
+        
+        <div class="status info">
+            <strong>デバッグページ</strong><br>
+            このページでバックエンドAPIとの接続をテストできます。
+        </div>
+
+        <h2>API接続テスト</h2>
+        <button onclick="testHealthCheck()">ヘルスチェック</button>
+        <button onclick="testPapers()">論文API</button>
+        <button onclick="testSettings()">設定API</button>
+        <button onclick="testQA()">Q&A API</button>
+        
+        <h2>フロントエンド状態</h2>
+        <button onclick="checkFrontendFiles()">フロントエンドファイル確認</button>
+        <button onclick="reloadFrontend()">フロントエンド再読み込み</button>
+        
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const resultsDiv = document.getElementById('results');
+        
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            resultsDiv.innerHTML += `[${timestamp}] ${message}\n`;
+            console.log(message);
+        }
+        
+        async function apiRequest(url, options = {}) {
+            try {
+                log(`🔄 API Request: ${url}`);
+                const response = await fetch(url, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...options.headers
+                    },
+                    ...options
+                });
+                
+                const data = await response.json();
+                log(`✅ Response (${response.status}): ${JSON.stringify(data, null, 2)}`);
+                return { success: true, data, status: response.status };
+            } catch (error) {
+                log(`❌ Error: ${error.message}`);
+                return { success: false, error: error.message };
+            }
+        }
+        
+        async function testHealthCheck() {
+            log('=== ヘルスチェックテスト ===');
+            await apiRequest('/api/health');
+        }
+        
+        async function testPapers() {
+            log('=== 論文APIテスト ===');
+            await apiRequest('/api/papers/');
+        }
+        
+        async function testSettings() {
+            log('=== 設定APIテスト ===');
+            await apiRequest('/api/settings/');
+        }
+        
+        async function testQA() {
+            log('=== Q&A APIテスト ===');
+            await apiRequest('/api/qa/history');
+        }
+        
+        function checkFrontendFiles() {
+            log('=== フロントエンドファイル確認 ===');
+            
+            // Check if main JS file exists
+            const script = document.createElement('script');
+            script.onload = () => log('✅ メインJSファイル: 読み込み成功');
+            script.onerror = () => log('❌ メインJSファイル: 読み込み失敗');
+            script.src = '/assets/index-5db53b76.js';
+            
+            // Check if CSS file exists
+            const link = document.createElement('link');
+            link.onload = () => log('✅ CSSファイル: 読み込み成功');
+            link.onerror = () => log('❌ CSSファイル: 読み込み失敗');
+            link.rel = 'stylesheet';
+            link.href = '/assets/index-b7017ddb.css';
+            
+            document.head.appendChild(script);
+            document.head.appendChild(link);
+        }
+        
+        function reloadFrontend() {
+            log('=== フロントエンド再読み込み ===');
+            window.location.href = '/';
+        }
+        
+        // 初期化時にヘルスチェック実行
+        window.onload = () => {
+            log('🚀 デバッグページが読み込まれました');
+            testHealthCheck();
+        };
+    </script>
+</body>
+</html>
