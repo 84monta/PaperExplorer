@@ -31,6 +31,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({
 
     try {
       const response = await apiClient.getQAHistory(selectedPaperId);
+      console.log('API response for getQAHistory:', response);
 
       if (isErrorResponse(response)) {
         setError(response.message);

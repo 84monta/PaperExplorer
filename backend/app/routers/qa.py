@@ -12,7 +12,7 @@ from ..schemas.qa import (
 )
 from ..services.qa_service import get_qa_service
 
-router = APIRouter(prefix="/api/qa", tags=["Q&A"])
+router = APIRouter(tags=["Q&A"])
 
 
 @router.post("/ask", response_model=QAResponse)
