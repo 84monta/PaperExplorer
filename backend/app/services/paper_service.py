@@ -6,7 +6,7 @@ import os
 import asyncio
 from pathlib import Path
 from typing import List, Optional, Dict, Any
-from datetime import datetime
+from datetime import datetime, date
 import httpx
 import aiofiles
 from fastapi import HTTPException
@@ -60,7 +60,7 @@ class PaperService:
                 "authors": paper_data.authors.strip(),
                 "abstract": paper_data.abstract.strip(),
                 "journal": paper_data.journal.strip() if paper_data.journal else None,
-                "published_date": paper_data.published_date,
+                "published_date": paper_data.published_date or date.today(),
                 "arxiv_id": paper_data.arxiv_id,
                 "pubmed_id": paper_data.pubmed_id
             }

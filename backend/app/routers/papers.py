@@ -83,7 +83,7 @@ async def search_papers(
                         title=paper_result.title,
                         authors=paper_result.authors,
                         journal=paper_result.journal,
-                        published_date=paper_result.published_date,
+                        published_date=paper_result.published_date or date.today(),
                         abstract=paper_result.abstract,
                         source=paper_result.source,
                         arxiv_id=paper_result.arxiv_id,
