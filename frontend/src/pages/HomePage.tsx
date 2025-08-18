@@ -71,21 +71,33 @@ const HomePage: React.FC = () => {
         showError('検索に失敗しました', searchResponse.message);
         setAllPapers(await loadLocalPapers()); // On failure, show local papers
       } else {
-        const localPapers = await apiClient.getPapers();
-        const currentLocalPapers = isErrorResponse(localPapers) ? [] : localPapers;
+        const localPapersResponse = await apiClient.getPapers();
+        const currentLocalPapers = isErrorResponse(localPapersResponse) || !Array.isArray(localPapersResponse) 
+          ? [] 
+          : localPapersResponse;
+
         const mergedPapers = mergePapers(currentLocalPapers, searchResponse.papers);
         setAllPapers(mergedPapers);
 
         // Show notifications based on search status
+        if (searchResponse.failed_sources && searchResponse.failed_sources.length > 0) {
+          searchResponse.failed_sources.forEach(failure => {
+            showWarning(`${failure.source}の検索に失敗しました`, failure.error);
+          });
+        }
+
         if (searchResponse.status_message && searchResponse.status_message.includes('timeout')) {
           showWarning('検索がタイムアウトしました', '30秒以内に処理が完了しませんでした。条件を絞って再度お試しください。');
         } else if (searchResponse.truncated) {
           showWarning('検索結果が100件を超えました', '結果を100件に制限して表示しています。');
-        } else {
+        } else if (searchResponse.papers.length > 0) {
           showSuccess(`${searchResponse.papers.length}件の論文が見つかりました`);
+        } else if (!searchResponse.failed_sources || searchResponse.failed_sources.length === 0) {
+          // Show nothing if no papers found and no errors
         }
       }
     } catch (err) {
+      console.error('Caught error in handleSearch:', err);
       showError('検索中に予期しないエラーが発生しました');
       setAllPapers(await loadLocalPapers()); // On failure, show local papers
     } finally {

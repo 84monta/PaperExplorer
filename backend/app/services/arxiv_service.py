@@ -1,17 +1,39 @@
 """
 Arxiv search service implementation using arxiv-py library.
 """
+import logging
 import arxiv
+import httpx
 from datetime import datetime, date
 from typing import List, Optional, Dict, Any
 from ..schemas.paper import PaperSearchResult
+
+logger = logging.getLogger(__name__)
 
 
 class ArxivService:
     """Service for searching papers from Arxiv using arxiv-py library."""
     
-    def __init__(self):
+    def __init__(self, timeout: int = 30):
+        """
+        Initializes the ArxivService and applies a monkey patch to use httpx for requests.
+        
+        Args:
+            timeout: Timeout for HTTP requests in seconds.
+        """
         self.client = arxiv.Client()
+        
+        # Monkey patch arxiv.Client._get_page to use httpx with a timeout
+        def _get_page_with_httpx(url: str, params: Dict[str, Any] = None) -> bytes:
+            try:
+                with httpx.Client() as client:
+                    response = client.get(url, params=params, timeout=timeout)
+                    response.raise_for_status()
+                    return response.content
+            except httpx.RequestError as e:
+                raise ConnectionError(f"Failed to fetch data from {url}: {e}") from e
+
+        self.client._get_page = _get_page_with_httpx
     
     async def search_papers(
         self,
@@ -32,6 +54,7 @@ class ArxivService:
         Returns:
             List of normalized paper search results
         """
+        results = []
         try:
             # Build search query
             search_query = self._build_search_query(query, start_date, end_date)
@@ -45,7 +68,6 @@ class ArxivService:
             )
             
             # Execute search and parse results
-            results = []
             for paper in self.client.results(search):
                 normalized_paper = self._normalize_paper(paper)
                 
@@ -56,7 +78,9 @@ class ArxivService:
             return results
             
         except Exception as e:
-            raise Exception(f"Arxiv search failed: {str(e)}")
+            logger.error(f"Arxiv search failed for query '{query}': {e}", exc_info=True)
+            # In case of an error, return an empty list to avoid breaking the caller
+            return []
     
     def _build_search_query(
         self,

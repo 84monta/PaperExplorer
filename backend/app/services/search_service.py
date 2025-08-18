@@ -2,11 +2,15 @@
 Integrated search service that combines Arxiv and PubMed searches.
 """
 import asyncio
+import logging
 from datetime import date
 from typing import List, Optional, Dict, Any
 from .arxiv_service import ArxivService
 from .pubmed_service import PubMedService
 from ..schemas.paper import PaperSearchResult, PaperSearchRequest
+
+# Configure logging
+logger = logging.getLogger(__name__)
 
 
 class SearchService:
@@ -78,12 +82,15 @@ class SearchService:
         search_results = []
         
         try:
+            logger.info(f"Starting search for {sources_to_search}")
             search_results = await asyncio.wait_for(
                 asyncio.gather(*search_tasks, return_exceptions=True),
                 timeout=30.0
             )
+            logger.info(f"Search completed for {sources_to_search}")
         except asyncio.TimeoutError:
             status_message = "Search timed out after 30 seconds."
+            logger.warning(status_message)
             return {
                 "papers": [],
                 "total_count": 0,
@@ -102,15 +109,27 @@ class SearchService:
         successful_sources = []
         failed_sources = []
         
+        logger.debug(f"Search results received: {search_results}")
         for i, result in enumerate(search_results):
             source = sources_to_search[i]
+            logger.info(f"Processing result for source: {source}. Type: {type(result)}")
             
             if isinstance(result, Exception):
+                error_message = f"Failed to retrieve data from {source}"
+                logger.error(f"{error_message}. Exception: {result}", exc_info=True)
                 failed_sources.append({
                     "source": source,
-                    "error": str(result)
+                    "error": f"{error_message}: {type(result).__name__}"
+                })
+            elif result is None:
+                error_message = f"Received no result from {source} (None)"
+                logger.warning(error_message)
+                failed_sources.append({
+                    "source": source,
+                    "error": error_message
                 })
             else:
+                logger.info(f"Successfully retrieved {len(result)} papers from {source}")
                 all_papers.extend(result)
                 successful_sources.append(source)
         
@@ -129,6 +148,7 @@ class SearchService:
             truncated = True
             status_message = f"Search results were truncated to the first {max_results} items."
         
+        logger.info(f"Returning search results. Failed sources: {failed_sources}")
         return {
             "papers": unique_papers,
             "total_count": len(unique_papers),
@@ -151,14 +171,18 @@ class SearchService:
         Safe wrapper for Arxiv search with error handling.
         """
         try:
-            return await self.arxiv_service.search_papers(
+            logger.info(f"Searching Arxiv with query: '{query}'")
+            result = await self.arxiv_service.search_papers(
                 query=query,
                 start_date=start_date,
                 end_date=end_date,
                 max_results=max_results
             )
+            logger.info(f"Arxiv search returned {len(result) if result else 'None'} results.")
+            return result
         except Exception as e:
-            raise Exception(f"Arxiv search failed: {str(e)}")
+            logger.error("Arxiv search failed with an exception", exc_info=True)
+            raise Exception("Arxiv search encountered an unhandled error") from e
     
     async def _search_pubmed_safe(
         self,
@@ -171,14 +195,18 @@ class SearchService:
         Safe wrapper for PubMed search with error handling.
         """
         try:
-            return await self.pubmed_service.search_papers(
+            logger.info(f"Searching PubMed with query: '{query}'")
+            result = await self.pubmed_service.search_papers(
                 query=query,
                 start_date=start_date,
                 end_date=end_date,
                 max_results=max_results
             )
+            logger.info(f"PubMed search returned {len(result) if result else 'None'} results.")
+            return result
         except Exception as e:
-            raise Exception(f"PubMed search failed: {str(e)}")
+            logger.error("PubMed search failed with an exception", exc_info=True)
+            raise Exception("PubMed search encountered an unhandled error") from e
     
     def _remove_duplicates(self, papers: List[PaperSearchResult]) -> List[PaperSearchResult]:
         """
@@ -220,7 +248,7 @@ class SearchService:
         normalized = " ".join(title.lower().split())
         
         # Remove common punctuation
-        for char in ".,:;!?()[]{}\"'" :
+        for char in ".,:;!?()[]{}\"'":
             normalized = normalized.replace(char, "")
         
         return normalized.strip()
@@ -277,8 +305,9 @@ class SearchService:
                 }
         
         except Exception as e:
+            logger.error(f"Connection test for source '{source}' failed", exc_info=True)
             return {
                 "source": source,
                 "status": "error",
-                "message": str(e)
+                "message": f"Connection test failed: {str(e)}"
             }
