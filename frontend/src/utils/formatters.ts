@@ -2,6 +2,23 @@
  * Utility functions for formatting data
  */
 
+import { PaperResponse } from '../services/types';
+
+// Paper Unique ID generator
+export const getPaperUniqueId = (paper: PaperResponse): string => {
+  if (paper.id) {
+    return `db-${paper.id}`;
+  }
+  if (paper.arxiv_id) {
+    return `arxiv-${paper.arxiv_id}`;
+  }
+  if (paper.pubmed_id) {
+    return `pubmed-${paper.pubmed_id}`;
+  }
+  // Fallback for papers without any clear ID
+  return `temp-${paper.title}-${paper.authors}`;
+};
+
 // Date formatting
 export const formatDate = (dateString: string): string => {
   try {

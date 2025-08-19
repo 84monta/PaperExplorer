@@ -23,6 +23,7 @@ MANIFEST
 
 # Virtual environments
 venv/
+.venv/
 env/
 ENV/
 env.bak/
@@ -141,3 +142,14 @@ public
 # Temporary folders
 tmp/
 temp/
+
+# AI coding agent
+.kilocode/
+.kiro/
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+

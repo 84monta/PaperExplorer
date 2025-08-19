@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { DownloadCloud, FileText, Database } from 'lucide-react';
+import { DownloadCloud, FileText, Database, ChevronDown } from 'lucide-react';
 import SearchPanel from '../components/SearchPanel';
 import PaperList from '../components/PaperList';
 import { PaperResponse, PaperSearchRequest, DownloadStatsResponse } from '../services/types';
@@ -8,7 +8,7 @@ import { useNotificationHelpers } from '../hooks/useNotification';
 
 const HomePage: React.FC = () => {
   const [allPapers, setAllPapers] = useState<PaperResponse[]>([]);
-  const [selectedPapers, setSelectedPapers] = useState<number[]>([]);
+  const [selectedPapers, setSelectedPapers] = useState<string[]>([]);
   const [loading, setLoading] = useState(true); // Start with loading true for initial load
   const [error, setError] = useState<string | null>(null);
   const { showSuccess, showError, showWarning } = useNotificationHelpers();
@@ -194,6 +194,7 @@ const HomePage: React.FC = () => {
 const DownloadStats: React.FC = () => {
   const [stats, setStats] = useState<DownloadStatsResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isJournalBreakdownOpen, setJournalBreakdownOpen] = useState(true);
 
   const loadStats = useCallback(async () => {
     setLoading(true);
@@ -258,15 +259,27 @@ const DownloadStats: React.FC = () => {
       
       {Object.keys(stats.journal_breakdown).length > 0 && (
         <div className="mt-4">
-          <h4 className="text-md font-semibold text-gray-800 mb-2">ジャーナル別内訳</h4>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-            {Object.entries(stats.journal_breakdown).map(([journal, count]) => (
-              <div key={journal} className="bg-gray-50 p-2 rounded-md text-sm">
-                <span className="font-medium text-gray-700">{journal}:</span>
-                <span className="text-gray-600 ml-2">{count}件</span>
-              </div>
-            ))}
-          </div>
+          <button 
+            onClick={() => setJournalBreakdownOpen(!isJournalBreakdownOpen)}
+            className="w-full flex justify-between items-center text-md font-semibold text-gray-800 mb-2 focus:outline-none"
+          >
+            <h4>ジャーナル別内訳</h4>
+            <ChevronDown
+              className={`w-5 h-5 transition-transform ${
+                isJournalBreakdownOpen ? 'transform rotate-180' : ''
+              }`}
+            />
+          </button>
+          {isJournalBreakdownOpen && (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              {Object.entries(stats.journal_breakdown).map(([journal, count]) => (
+                <div key={journal} className="bg-gray-50 p-2 rounded-md text-sm">
+                  <span className="font-medium text-gray-700">{journal}:</span>
+                  <span className="text-gray-600 ml-2">{count}件</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

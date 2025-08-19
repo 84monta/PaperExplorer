@@ -1,6 +1,7 @@
 """
 Q&A API endpoints for paper question-answering functionality.
 """
+import logging
 from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -10,9 +11,10 @@ from ..schemas.qa import (
     QARequest, QAResponse, QAHistoryUpdate, QAHistoryResponse, 
     QAHistoryListResponse, QATestRequest, QATestResponse
 )
-from ..services.qa_service import get_qa_service
+from ..services.qa_service import get_qa_service, QAServiceError
 
 router = APIRouter(tags=["Q&A"])
+logger = logging.getLogger(__name__)
 
 
 @router.post("/ask", response_model=QAResponse)
@@ -37,19 +39,19 @@ async def ask_question(
     
     try:
         response = await qa_service.ask_question(qa_request)
-        
-        if not response:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Failed to process Q&A request. Please check if the paper PDF is available and LLM is connected."
-            )
-        
         return response
         
+    except QAServiceError as e:
+        logger.warning(f"Q&A service error: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(e)
+        )
     except Exception as e:
+        logger.error(f"An unexpected error occurred during Q&A: {e}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Internal server error: {str(e)}"
+            detail="An unexpected internal server error occurred."
         )
 
 

@@ -23,6 +23,11 @@ from .pdf_service import get_pdf_service
 logger = logging.getLogger(__name__)
 
 
+class QAServiceError(Exception):
+    """Custom exception for Q&A service errors."""
+    pass
+
+
 class QAService:
     """Service for managing Q&A interactions with papers."""
     
@@ -33,7 +38,7 @@ class QAService:
         self.llm_service = get_llm_service()
         self.pdf_service = get_pdf_service()
     
-    async def ask_question(self, qa_request: QARequest) -> Optional[QAResponse]:
+    async def ask_question(self, qa_request: QARequest) -> QAResponse:
         """
         Process a Q&A request about a paper.
         
@@ -41,62 +46,62 @@ class QAService:
             qa_request: Q&A request with paper ID and question
             
         Returns:
-            QAResponse with answer and metadata, or None if failed
+            QAResponse with answer and metadata
+            
+        Raises:
+            QAServiceError: If processing fails for any reason
         """
         start_time = time.time()
         
+        # Get paper from database
+        paper = self.paper_repository.get_by_id(qa_request.paper_id)
+        if not paper:
+            raise QAServiceError(f"Paper with ID {qa_request.paper_id} not found.")
+        
+        # Check if paper has PDF
+        if not paper.pdf_path or not Path(paper.pdf_path).exists():
+            raise QAServiceError(f"PDF not found for paper '{paper.title}'.")
+        
+        # Extract text from PDF
         try:
-            # Get paper from database
-            paper = self.paper_repository.get_by_id(qa_request.paper_id)
-            if not paper:
-                logger.error(f"Paper not found: {qa_request.paper_id}")
-                return None
-            
-            # Check if paper has PDF
-            if not paper.pdf_path or not Path(paper.pdf_path).exists():
-                logger.error(f"PDF not found for paper {qa_request.paper_id}: {paper.pdf_path}")
-                return None
-            
-            # Extract text from PDF
             pdf_content = self.pdf_service.extract_text(Path(paper.pdf_path))
             if not pdf_content:
-                logger.error(f"Failed to extract text from PDF: {paper.pdf_path}")
-                return None
-            
-            # Ask LLM
+                raise QAServiceError(f"Failed to extract text from PDF for paper '{paper.title}'. The PDF might be empty or corrupted.")
+        except Exception as e:
+            logger.error(f"PDF text extraction failed for {paper.pdf_path}: {e}", exc_info=True)
+            raise QAServiceError(f"Failed to process PDF for paper '{paper.title}'.")
+        
+        # Ask LLM
+        try:
             answer = await self.llm_service.ask_about_paper(
                 paper_content=pdf_content,
                 question=qa_request.question,
                 paper_title=paper.title
             )
-            
             if not answer:
-                logger.error("LLM failed to generate answer")
-                return None
-            
-            # Save to history
-            qa_history_data = QAHistoryCreate(
-                paper_id=qa_request.paper_id,
-                question=qa_request.question,
-                answer=answer
-            )
-            
-            qa_history = self.qa_repository.create(qa_history_data)
-            
-            processing_time = time.time() - start_time
-            
-            return QAResponse(
-                question=qa_request.question,
-                answer=answer,
-                paper_id=qa_request.paper_id,
-                paper_title=paper.title,
-                processing_time=processing_time,
-                qa_history_id=qa_history.id
-            )
-            
+                raise QAServiceError("LLM failed to generate an answer. It might be unavailable or timed out.")
         except Exception as e:
-            logger.error(f"Failed to process Q&A request: {str(e)}")
-            return None
+            logger.error(f"LLM service failed during Q&A: {e}", exc_info=True)
+            raise QAServiceError("An error occurred while communicating with the LLM.")
+        
+        # Save to history
+        qa_history_data = QAHistoryCreate(
+            paper_id=qa_request.paper_id,
+            question=qa_request.question,
+            answer=answer
+        )
+        qa_history = self.qa_repository.create(qa_history_data)
+        
+        processing_time = time.time() - start_time
+        
+        return QAResponse(
+            question=qa_request.question,
+            answer=answer,
+            paper_id=qa_request.paper_id,
+            paper_title=paper.title,
+            processing_time=processing_time,
+            qa_history_id=qa_history.id
+        )
     
     async def test_llm_connection(self, test_request: QATestRequest = None) -> QATestResponse:
         """

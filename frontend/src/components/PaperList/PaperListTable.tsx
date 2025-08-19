@@ -1,12 +1,12 @@
 import React from 'react';
-import { FileText, CheckSquare, Square } from 'lucide-react';
+import { getPaperUniqueId } from '../../utils/formatters';
+import { FileText } from 'lucide-react';
 import { PaperResponse } from '../../services/types';
-import { StaggeredList } from '../UI/AnimatedTransitions';
 import { SortableHeader, SortConfig } from './SortableHeader';
 
 interface PaperListTableProps {
   filteredPapers: PaperResponse[];
-  selectedPapers: number[];
+  selectedPapers: string[];
   sortConfig: SortConfig;
   showSelectionMode: boolean;
   selectedPaperId?: number;
@@ -14,7 +14,7 @@ interface PaperListTableProps {
   isPartiallySelected: boolean;
   onSort: (key: keyof PaperResponse) => void;
   onSelectAll: () => void;
-  onSelectPaper: (id: number) => void;
+  onSelectPaper: (paper: PaperResponse) => void;
   onPaperClick: (paper: PaperResponse) => void;
   showFilters: boolean;
   filters: { [key: string]: string };
@@ -33,9 +33,6 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
   onSelectAll,
   onSelectPaper,
   onPaperClick,
-  showFilters,
-  filters,
-  onFilterChange,
 }) => {
   if (filteredPapers.length === 0) {
     return (
@@ -52,19 +49,14 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
         <thead className="bg-gray-50">
           <tr>
             {!showSelectionMode ? (
-              <th colSpan={1} className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
-                <button
-                  onClick={onSelectAll}
-                  className="flex items-center justify-center w-5 h-5 text-blue-600 hover:text-blue-800 transition-colors"
-                >
-                  {isAllSelected ? (
-                    <CheckSquare className="w-5 h-5" />
-                  ) : isPartiallySelected ? (
-                    <div className="w-3 h-3 bg-blue-600 rounded-sm" />
-                  ) : (
-                    <Square className="w-5 h-5" />
-                  )}
-                </button>
+              <th className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  checked={isAllSelected}
+                  ref={el => el && (el.indeterminate = isPartiallySelected && !isAllSelected)}
+                  onChange={onSelectAll}
+                />
               </th>
             ) : (
               <th className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
@@ -83,29 +75,26 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
           {filteredPapers.map((paper, index) => {
-              const uniqueKey = paper.id || paper.arxiv_id || paper.pubmed_id || paper.title;
+              const uniqueKey = getPaperUniqueId(paper);
               return (
                 <tr 
                   key={uniqueKey}
                   className={`hover:bg-gray-50 transition-all duration-200 ${
                     showSelectionMode 
                       ? (selectedPaperId === paper.id ? 'bg-blue-100 border-l-4 border-blue-500' : 'cursor-pointer')
-                      : (selectedPapers.includes(paper.id!) ? 'bg-blue-50' : '')
+                      : (selectedPapers.includes(uniqueKey) ? 'bg-blue-50' : '')
                   }`}
                   onClick={() => onPaperClick(paper)}
                 >
                   {!showSelectionMode && (
                     <td className="px-4 py-3">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); onSelectPaper(paper.id!); }}
-                        className="flex items-center justify-center w-5 h-5 text-blue-600 hover:text-blue-800 transition-colors"
-                      >
-                        {selectedPapers.includes(paper.id!) ? (
-                          <CheckSquare className="w-5 h-5" />
-                        ) : (
-                          <Square className="w-5 h-5" />
-                        )}
-                      </button>
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        checked={selectedPapers.includes(uniqueKey)}
+                        onChange={() => onSelectPaper(paper)}
+                        onClick={(e) => e.stopPropagation()}
+                      />
                     </td>
                   )}
                   {showSelectionMode && (
@@ -141,9 +130,8 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
                     <div className="truncate" title={paper.abstract_ja || paper.abstract}>{paper.abstract_ja || paper.abstract || '-'}</div>
                   </td>
                 </tr>
-              )})
-            }
-        </tbody>
+              )})}
+            </tbody>
       </table>
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import { getPaperUniqueId } from '../../utils/formatters';
 import { FileText } from 'lucide-react';
 import { PaperResponse } from '../../services/types';
 import { apiClient, isErrorResponse } from '../../services/api';
@@ -11,8 +12,8 @@ import { SortConfig } from './SortableHeader';
 
 interface PaperListProps {
   papers?: PaperResponse[];
-  selectedPapers?: number[];
-  onSelectionChange?: (selectedIds: number[]) => void;
+  selectedPapers?: string[];
+  onSelectionChange?: (selectedIds: string[]) => void;
   onDownload?: (paperIds: number[]) => void;
   onDelete?: (paperIds: number[]) => void;
   onTranslate?: (paperIds: number[]) => void;
@@ -127,25 +128,36 @@ const PaperList: React.FC<PaperListProps> = ({
     setFilters(prev => ({ ...prev, [key]: value }));
   }, []);
 
+  const handleSelectPaper = useCallback((paper: PaperResponse) => {
+    const uniqueId = getPaperUniqueId(paper);
+    if (!onSelectionChange) {
+      return;
+    }
+    const isSelected = selectedPapers.includes(uniqueId);
+    let newSelection: string[];
+    if (isSelected) {
+      newSelection = selectedPapers.filter(id => id !== uniqueId);
+    } else {
+      newSelection = [...selectedPapers, uniqueId];
+    }
+    onSelectionChange(newSelection);
+  }, [selectedPapers, onSelectionChange]);
+
   const handleSelectAll = useCallback(() => {
     if (!onSelectionChange) return;
-    const allIds = filteredPapers.map(p => p.id).filter((id): id is number => id !== undefined);
-    const isAllSelected = allIds.length > 0 && allIds.every(id => selectedPapers.includes(id));
-    if (isAllSelected) {
-      onSelectionChange(selectedPapers.filter(id => !allIds.includes(id)));
+    const allVisibleIds = filteredPapers.map(p => getPaperUniqueId(p));
+    const allVisibleSelected = allVisibleIds.length > 0 && allVisibleIds.every(id => selectedPapers.includes(id));
+
+    if (allVisibleSelected) {
+      // Deselect all visible papers
+      const newSelection = selectedPapers.filter(id => !allVisibleIds.includes(id));
+      onSelectionChange(newSelection);
     } else {
-      onSelectionChange([...new Set([...selectedPapers, ...allIds])]);
+      // Select all visible papers
+      const newSelection = [...new Set([...selectedPapers, ...allVisibleIds])];
+      onSelectionChange(newSelection);
     }
   }, [filteredPapers, selectedPapers, onSelectionChange]);
-
-  const handleSelectPaper = useCallback((paperId: number) => {
-    if (!onSelectionChange) return;
-    if (selectedPapers.includes(paperId)) {
-      onSelectionChange(selectedPapers.filter(id => id !== paperId));
-    } else {
-      onSelectionChange([...selectedPapers, paperId]);
-    }
-  }, [selectedPapers, onSelectionChange]);
 
   const handlePaperClick = useCallback((paper: PaperResponse) => {
     if (showSelectionMode && onPaperSelect) {
@@ -157,13 +169,34 @@ const PaperList: React.FC<PaperListProps> = ({
 
   const createActionHandler = (action: string, handler?: (ids: number[]) => void) => useCallback(async () => {
     if (!handler || selectedPapers.length === 0) return;
+
     setActionLoading(prev => ({ ...prev, [action]: true }));
     try {
-      await handler(selectedPapers);
+      const dbPaperIds: number[] = [];
+      for (const uniqueId of selectedPapers) {
+        if (uniqueId.startsWith('db-')) {
+          dbPaperIds.push(parseInt(uniqueId.replace('db-', ''), 10));
+        } else {
+          // This is a paper that is not yet in the database
+          const paperToAdd = papers.find(p => getPaperUniqueId(p) === uniqueId);
+          if (paperToAdd) {
+            const response = await apiClient.addPaper(paperToAdd);
+            if (!isErrorResponse(response) && response.id) {
+              dbPaperIds.push(response.id);
+            } else {
+              showError(`論文「${paperToAdd.title}」の保存に失敗しました。`);
+            }
+          }
+        }
+      }
+
+      if (dbPaperIds.length > 0) {
+        await handler(dbPaperIds);
+      }
     } finally {
       setActionLoading(prev => ({ ...prev, [action]: false }));
     }
-  }, [handler, selectedPapers]);
+  }, [handler, selectedPapers, papers, showError]);
 
   const handleDownload = createActionHandler('download', onDownload);
   const handleDelete = createActionHandler('delete', onDelete);
@@ -221,8 +254,8 @@ const PaperList: React.FC<PaperListProps> = ({
         sortConfig={sortConfig}
         showSelectionMode={showSelectionMode}
         selectedPaperId={selectedPaperId}
-        isAllSelected={filteredPapers.length > 0 && filteredPapers.every(p => p.id && selectedPapers.includes(p.id))}
-        isPartiallySelected={selectedPapers.length > 0 && !filteredPapers.every(p => p.id && selectedPapers.includes(p.id))}
+        isAllSelected={filteredPapers.length > 0 && filteredPapers.every(p => selectedPapers.includes(getPaperUniqueId(p)))}
+        isPartiallySelected={selectedPapers.length > 0 && !filteredPapers.every(p => selectedPapers.includes(getPaperUniqueId(p)))}
         onSort={handleSort}
         onSelectAll={handleSelectAll}
         onSelectPaper={handleSelectPaper}

@@ -117,6 +117,10 @@ class ApiClient {
     return this.request<PaperResponse>('GET', `/papers/${id}`);
   }
 
+  async addPaper(paperData: Omit<PaperResponse, 'id' | 'is_downloaded'>): Promise<ApiResponse<PaperResponse>> {
+    return this.request<PaperResponse>('POST', '/papers', paperData);
+  }
+
   async downloadPapers(downloadRequest: PaperDownloadRequest): Promise<ApiResponse<PaperDownloadResponse>> {
     return this.request<PaperDownloadResponse>('POST', '/papers/download', downloadRequest);
   }
