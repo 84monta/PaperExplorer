@@ -5,7 +5,7 @@
   "main": "main.py",
   "scripts": {
     "setup": "python -m venv venv && pip install -r requirements.txt && cd frontend && npm install",
-    "dev": "python main.py",
+    "dev": "cd backend && uvicorn app.main:app --reload --port 8000",
     "build": "cd frontend && npm run build && cd .. && python scripts/build.py",
     "frontend:dev": "cd frontend && npm run dev",
     "frontend:build": "cd frontend && npm run build",

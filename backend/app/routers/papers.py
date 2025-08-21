@@ -51,9 +51,10 @@ async def get_papers(
         raise HTTPException(status_code=500, detail=f"Failed to retrieve papers: {str(e)}")
 
 
-@router.post("/search", response_model=PaperSearchResponse)
-async def search_papers(
-    search_request: PaperSearchRequest,
+
+@router.post("/", response_model=PaperResponse)
+async def create_paper(
+    paper: PaperCreate,
     db: Session = Depends(get_db)
 ):
     """

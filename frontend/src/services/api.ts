@@ -31,6 +31,7 @@ class ApiClient {
   private client: AxiosInstance;
 
   constructor(baseURL: string = '/api') {
+    console.log('API Client initialized with baseURL:', baseURL);
     this.client = axios.create({
       baseURL,
       timeout: 30000,
@@ -42,11 +43,21 @@ class ApiClient {
     // Request interceptor
     this.client.interceptors.request.use(
       (config) => {
-        console.log(`API Request: ${config.method?.toUpperCase()} ${config.url}`);
+        const fullUrl = `${config.baseURL || ''}${config.url}`;
+        console.log(`API Request: ${config.method?.toUpperCase()} ${fullUrl}`);
+        console.log('Request Config:', {
+          method: config.method,
+          url: config.url,
+          baseURL: config.baseURL,
+          fullUrl: fullUrl,
+          headers: config.headers,
+          data: config.data
+        });
         return config;
       },
       (error) => {
         console.error('API Request Error:', error);
+        console.error('Request Config:', error.config);
         return Promise.reject(error);
       }
     );
@@ -106,7 +117,7 @@ class ApiClient {
 
   // Paper API methods
   async searchPapers(searchParams: PaperSearchRequest): Promise<ApiResponse<PaperSearchResponse>> {
-    return this.request<PaperSearchResponse>('POST', '/papers/search', searchParams);
+    return this.request<PaperSearchResponse>('POST', '/search/', searchParams);
   }
 
   async getPapers(): Promise<ApiResponse<PaperResponse[]>> {

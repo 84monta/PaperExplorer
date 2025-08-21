@@ -257,7 +257,7 @@ const DownloadStats: React.FC = () => {
         />
       </div>
       
-      {Object.keys(stats.journal_breakdown).length > 0 && (
+      {stats && stats.journal_breakdown && Object.keys(stats.journal_breakdown).length > 0 && (
         <div className="mt-4">
           <button 
             onClick={() => setJournalBreakdownOpen(!isJournalBreakdownOpen)}

@@ -49,7 +49,8 @@ class SearchResponse(BaseModel):
     sources_searched: List[str]
     failed_sources: List[Dict[str, str]]
     query: str
-    date_range: Dict[str, Optional[date]]
+    truncated: bool
+    status_message: Optional[str] = None
 
 
 def get_search_service() -> SearchService:
@@ -67,6 +68,7 @@ def get_pubmed_service() -> PubMedService:
     return PubMedService()
 
 
+@router.post("", response_model=SearchResponse)
 @router.post("/", response_model=SearchResponse)
 async def search_papers(
     search_request: SearchRequest,
@@ -85,13 +87,7 @@ async def search_papers(
                 detail="Search keywords cannot be empty"
             )
         
-        result = await search_service.search_papers(
-            query=search_request.keywords,
-            start_date=search_request.start_date,
-            end_date=search_request.end_date,
-            sources=search_request.sources,
-            max_results=search_request.max_results
-        )
+        result = await search_service.search_papers(search_request)
         
         return SearchResponse(**result)
         

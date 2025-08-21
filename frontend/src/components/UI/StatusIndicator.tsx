@@ -122,6 +122,8 @@ interface StatusToastProps {
   position?: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left';
 }
 
+console.log('StatusIndicator.tsx loaded, StatusToast component defined');
+
 export const StatusToast: React.FC<StatusToastProps> = ({
   type,
   message,
