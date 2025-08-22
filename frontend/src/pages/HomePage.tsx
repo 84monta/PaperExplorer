@@ -11,6 +11,13 @@ const HomePage: React.FC = () => {
   const [selectedPapers, setSelectedPapers] = useState<string[]>([]);
   const [loading, setLoading] = useState(true); // Start with loading true for initial load
   const [error, setError] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useState<PaperSearchRequest>({
+    keywords: '',
+    start_date: undefined,
+    end_date: undefined,
+    sources: ['arxiv', 'pubmed'],
+    max_results: 50,
+  });
   const { showSuccess, showError, showWarning } = useNotificationHelpers();
 
   // Initial load of local papers
@@ -64,6 +71,7 @@ const HomePage: React.FC = () => {
   const handleSearch = useCallback(async (searchParams: PaperSearchRequest) => {
     setLoading(true);
     setError(null);
+    setSearchParams(searchParams); // 検索パラメータを保存
     try {
       console.log('Searching with params:', searchParams);
       const searchResponse = await apiClient.searchPapers(searchParams);
@@ -107,9 +115,18 @@ const HomePage: React.FC = () => {
 
   // Generic handler to refresh the paper list after an action
   const refreshPaperList = async () => {
-    const papers = await loadLocalPapers();
-    setAllPapers(papers);
-    setSelectedPapers([]);
+    try {
+      const papers = await loadLocalPapers();
+      // 論文リストが空でない場合のみ更新する
+      if (papers && papers.length > 0) {
+        setAllPapers(papers);
+      }
+      setSelectedPapers([]);
+    } catch (error) {
+      // エラー時は現在の論文リストを維持する
+      console.error('Failed to refresh paper list:', error);
+      setSelectedPapers([]);
+    }
   };
 
   // Download handler
@@ -189,6 +206,7 @@ const HomePage: React.FC = () => {
           onDelete={handleDelete}
           loading={loading}
           autoLoad={false} // We now control loading from this page
+          maxResults={searchParams.max_results}
         />
       </div>
     </div>

@@ -25,7 +25,7 @@ const SearchPanel: React.FC<SearchPanelProps> = ({
     start_date: undefined,
     end_date: undefined,
     sources: ['arxiv', 'pubmed'],
-    max_results: 100,
+    max_results: 50,
   });
 
   const [isExpanded, setIsExpanded] = useState(false);
@@ -90,12 +90,13 @@ const SearchPanel: React.FC<SearchPanelProps> = ({
       start_date: undefined,
       end_date: undefined,
       sources: ['arxiv', 'pubmed'],
-      max_results: 100,
+      max_results: 50,
     });
     onClear?.();
   }, [onClear]);
 
   const today = new Date().toISOString().split('T')[0];
+  const maxResultsOptions = [10, 20, 50, 100, 200];
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
@@ -193,6 +194,22 @@ const SearchPanel: React.FC<SearchPanelProps> = ({
                 disabled={loading}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
               />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                最大表示件数
+              </label>
+              <select
+                value={searchParams.max_results}
+                onChange={(e) => updateSearchParams({ max_results: parseInt(e.target.value) })}
+                disabled={loading}
+                className="block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+              >
+                {maxResultsOptions.map(option => (
+                  <option key={option} value={option}>{option}件</option>
+                ))}
+              </select>
             </div>
 
             <div>

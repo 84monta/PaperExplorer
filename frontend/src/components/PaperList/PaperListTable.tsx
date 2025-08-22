@@ -19,6 +19,7 @@ interface PaperListTableProps {
   showFilters: boolean;
   filters: { [key: string]: string };
   onFilterChange: (key: string, value: string) => void;
+  maxResults?: number;
 }
 
 export const PaperListTable: React.FC<PaperListTableProps> = ({
@@ -33,6 +34,7 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
   onSelectAll,
   onSelectPaper,
   onPaperClick,
+  maxResults,
 }) => {
   if (filteredPapers.length === 0) {
     return (
@@ -43,26 +45,32 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
     );
   }
 
+  // 表示する論文をmax_resultsに基づいて制限
+  const effectiveMaxResults = maxResults || 50; // デフォルト値を設定
+  const displayPapers = filteredPapers.slice(0, effectiveMaxResults);
+  const hasMorePapers = filteredPapers.length > effectiveMaxResults;
+
   return (
     <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200 table-fixed">
-        <thead className="bg-gray-50">
-          <tr>
-            {!showSelectionMode ? (
-              <th className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                  checked={isAllSelected}
-                  ref={el => el && (el.indeterminate = isPartiallySelected && !isAllSelected)}
-                  onChange={onSelectAll}
-                />
-              </th>
-            ) : (
-              <th className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
-                <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">選択</span>
-              </th>
-            )}
+      <div className="max-h-96 overflow-y-auto"> {/* 高さを制限してスクロール可能に */}
+        <table className="min-w-full divide-y divide-gray-200 table-fixed">
+          <thead className="bg-gray-50">
+            <tr>
+              {!showSelectionMode ? (
+                <th className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    checked={isAllSelected}
+                    ref={el => el && (el.indeterminate = isPartiallySelected && !isAllSelected)}
+                    onChange={onSelectAll}
+                  />
+                </th>
+              ) : (
+                <th className="px-4 py-3 text-left border-b border-gray-200 w-[5%]">
+                  <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">選択</span>
+                </th>
+              )}
             
             <SortableHeader label="No" sortKey="id" sortConfig={sortConfig} onSort={onSort} className="w-[5%]" />
             <SortableHeader label="DL" sortKey="is_downloaded" sortConfig={sortConfig} onSort={onSort} className="w-[5%]" />
@@ -74,7 +82,7 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
-          {filteredPapers.map((paper, index) => {
+          {displayPapers.map((paper, index) => {
               const uniqueKey = getPaperUniqueId(paper);
               return (
                 <tr 
@@ -132,7 +140,16 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
                 </tr>
               )})}
             </tbody>
-      </table>
+        </table>
+        
+        {hasMorePapers && (
+          <div className="bg-yellow-50 border-t border-yellow-200 p-4 text-center">
+            <p className="text-sm text-yellow-700">
+              検索結果が{effectiveMaxResults}件を超えています。上位{effectiveMaxResults}件のみ表示しています。
+            </p>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

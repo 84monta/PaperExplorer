@@ -23,6 +23,7 @@ interface PaperListProps {
   showSelectionMode?: boolean;
   loading?: boolean;
   autoLoad?: boolean;
+  maxResults?: number;
 }
 
 interface FilterConfig {
@@ -41,7 +42,8 @@ const PaperList: React.FC<PaperListProps> = ({
   selectedPaperId,
   showSelectionMode = false,
   loading: propLoading = false,
-  autoLoad = true
+  autoLoad = true,
+  maxResults = 50
 }) => {
   const [papers, setPapers] = useState<PaperResponse[]>(propPapers || []);
   const [loading, setLoading] = useState(propLoading);
@@ -248,22 +250,23 @@ const PaperList: React.FC<PaperListProps> = ({
         onTranslate={handleTranslate}
         onDelete={handleDelete}
       />
-      <PaperListTable 
-        filteredPapers={filteredPapers}
-        selectedPapers={selectedPapers}
-        sortConfig={sortConfig}
-        showSelectionMode={showSelectionMode}
-        selectedPaperId={selectedPaperId}
-        isAllSelected={filteredPapers.length > 0 && filteredPapers.every(p => selectedPapers.includes(getPaperUniqueId(p)))}
-        isPartiallySelected={selectedPapers.length > 0 && !filteredPapers.every(p => selectedPapers.includes(getPaperUniqueId(p)))}
-        onSort={handleSort}
-        onSelectAll={handleSelectAll}
-        onSelectPaper={handleSelectPaper}
-        onPaperClick={handlePaperClick}
-        showFilters={showFilters}
-        filters={filters}
-        onFilterChange={handleFilterChange}
-      />
+        <PaperListTable 
+          filteredPapers={filteredPapers}
+          selectedPapers={selectedPapers}
+          sortConfig={sortConfig}
+          showSelectionMode={showSelectionMode}
+          selectedPaperId={selectedPaperId}
+          isAllSelected={filteredPapers.length > 0 && filteredPapers.every(p => selectedPapers.includes(getPaperUniqueId(p)))}
+          isPartiallySelected={selectedPapers.length > 0 && !filteredPapers.every(p => selectedPapers.includes(getPaperUniqueId(p)))}
+          onSort={handleSort}
+          onSelectAll={handleSelectAll}
+          onSelectPaper={handleSelectPaper}
+          onPaperClick={handlePaperClick}
+          showFilters={showFilters}
+          filters={filters}
+          onFilterChange={handleFilterChange}
+          maxResults={maxResults}
+        />
     </div>
   );
 };
