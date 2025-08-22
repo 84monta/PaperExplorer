@@ -76,6 +76,8 @@ export interface PaperDownloadResponse {
   total_requested: number;
   total_successful: number;
   total_failed: number;
+  message?: string;
+  all_already_downloaded?: boolean;
 }
 
 export interface PaperTranslationRequest {

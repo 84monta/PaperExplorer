@@ -115,19 +115,19 @@ export const PaperListTable: React.FC<PaperListTableProps> = ({
                   <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">
                     {paper.published_date ? new Date(paper.published_date).toLocaleDateString('ja-JP') : '-'}
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-900">
-                    <div className="truncate" title={paper.journal || ''}>{paper.journal || '-'}</div>
+                  <td className="px-4 py-3 text-sm text-gray-900 w-[15%]">
+                    <div className="line-clamp-3 break-words" title={paper.journal || ''}>{paper.journal || '-'}</div>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-900">
-                    <div className="truncate" title={paper.authors}>{paper.authors}</div>
+                  <td className="px-4 py-3 text-sm text-gray-900 w-[15%]">
+                    <div className="line-clamp-3 break-words" title={paper.authors}>{paper.authors}</div>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-900">
-                    <div className="truncate hover:text-blue-600 cursor-pointer transition-colors" title={paper.title}>
+                  <td className="px-4 py-3 text-sm text-gray-900 w-[25%]">
+                    <div className="line-clamp-3 break-words hover:text-blue-600 cursor-pointer transition-colors" title={paper.title}>
                       {paper.title}
                     </div>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-900">
-                    <div className="truncate" title={paper.abstract_ja || paper.abstract}>{paper.abstract_ja || paper.abstract || '-'}</div>
+                  <td className="px-4 py-3 text-sm text-gray-900 w-[20%]">
+                    <div className="line-clamp-3 break-words" title={paper.abstract_ja || paper.abstract}>{paper.abstract_ja || paper.abstract || '-'}</div>
                   </td>
                 </tr>
               )})}

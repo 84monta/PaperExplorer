@@ -74,12 +74,54 @@ class PaperService:
             print(f"Error creating paper from search result: {e}")
             return None
 
+    def create_paper(self, paper_data: Dict[str, Any]) -> Optional[Paper]:
+        """
+        Create a paper record from paper data.
+        """
+        try:
+            if not paper_data.get('title'):
+                return None
+
+            # 日付の処理
+            published_date = paper_data.get('published_date')
+            if isinstance(published_date, str):
+                try:
+                    published_date = datetime.strptime(published_date, '%Y-%m-%d').date()
+                except (ValueError, TypeError):
+                    published_date = date.today()
+            elif not published_date:
+                published_date = date.today()
+
+            # 必要なフィールドを準備
+            paper_create_data = {
+                "title": paper_data.get('title', '').strip(),
+                "authors": paper_data.get('authors', '').strip(),
+                "abstract": paper_data.get('abstract', '').strip(),
+                "journal": paper_data.get('journal', '').strip() if paper_data.get('journal') else None,
+                "published_date": published_date,
+                "arxiv_id": paper_data.get('arxiv_id'),
+                "pubmed_id": paper_data.get('pubmed_id')
+            }
+            
+            # None値をフィルタリング
+            paper_create_data = {k: v for k, v in paper_create_data.items() if v is not None}
+            
+            created_paper = self.paper_repo.create(paper_create_data)
+            return created_paper
+            
+        except Exception as e:
+            print(f"Error creating paper: {e}")
+            return None
+
     async def download_paper_pdf(self, paper: Paper) -> Dict[str, Any]:
         """
         単一の論文のPDFをダウンロードする
         """
         try:
+            print(f"Attempting to download paper: ID={paper.id}, Title='{paper.title}', arXiv={paper.arxiv_id}, PubMed={paper.pubmed_id}")
+            
             if paper.pdf_path and os.path.exists(paper.pdf_path):
+                print(f"Paper {paper.id} already downloaded at {paper.pdf_path}")
                 return {
                     "paper_id": paper.id,
                     "status": "already_downloaded",
@@ -89,11 +131,14 @@ class PaperService:
             
             pdf_url = self._get_pdf_url(paper)
             if not pdf_url:
+                print(f"No PDF URL available for paper {paper.id}")
                 return {
                     "paper_id": paper.id,
                     "status": "error",
                     "message": "この論文のPDF URLが利用できません"
                 }
+            
+            print(f"Downloading PDF from: {pdf_url}")
             
             filename = self._generate_filename(paper)
             file_path = self.download_dir / filename
@@ -208,7 +253,9 @@ class PaperService:
         if paper.arxiv_id:
             return f"https://arxiv.org/pdf/{paper.arxiv_id}.pdf"
         elif paper.pubmed_id:
-            return None
+            # For PubMed papers, try to construct PDF URL using common patterns
+            # Note: This may not work for all publishers
+            return f"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC{paper.pubmed_id}/pdf/"
         
         return None
     
@@ -388,7 +435,32 @@ class PaperService:
         Download papers based on download request.
         """
         try:
-            result = await self.download_papers_batch(download_request.paper_ids)
+            # すべての論文が既にダウンロード済みかチェック
+            all_already_downloaded = True
+            papers_to_download = []
+            
+            for paper_id in download_request.paper_ids:
+                paper = self.paper_repo.get(paper_id)
+                if paper:
+                    if not paper.pdf_path or not os.path.exists(paper.pdf_path):
+                        all_already_downloaded = False
+                        papers_to_download.append(paper_id)
+                else:
+                    all_already_downloaded = False
+            
+            if all_already_downloaded:
+                return {
+                    "success": True,
+                    "message": "選択した論文はすべてダウンロード済みです",
+                    "successful_downloads": [],
+                    "failed_downloads": [],
+                    "total_successful": 0,
+                    "total_failed": 0,
+                    "all_already_downloaded": True
+                }
+            
+            # ダウンロードが必要な論文だけ処理
+            result = await self.download_papers_batch(papers_to_download)
             
             return {
                 "success": result.total_successful > 0,
@@ -396,7 +468,8 @@ class PaperService:
                 "successful_downloads": result.successful_downloads,
                 "failed_downloads": result.failed_downloads,
                 "total_successful": result.total_successful,
-                "total_failed": result.total_failed
+                "total_failed": result.total_failed,
+                "all_already_downloaded": False
             }
             
         except Exception as e:

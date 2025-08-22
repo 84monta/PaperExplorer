@@ -46,14 +46,14 @@ const HomePage: React.FC = () => {
     // Add local papers first to prioritize them
     localPapers.forEach(p => {
       const key = p.arxiv_id || p.pubmed_id || p.title;
-      paperMap.set(key, { ...p, is_downloaded: true });
+      paperMap.set(key, p);  // Keep the original is_downloaded value from backend
     });
 
     // Add remote papers if they don't already exist in the map
     remotePapers.forEach(p => {
       const key = p.arxiv_id || p.pubmed_id || p.title;
       if (!paperMap.has(key)) {
-        paperMap.set(key, p);
+        paperMap.set(key, { ...p, is_downloaded: false });
       }
     });
 
@@ -119,7 +119,12 @@ const HomePage: React.FC = () => {
       if (isErrorResponse(response)) {
         showError('ダウンロードに失敗しました', response.message);
       } else {
-        showSuccess(`${response.successful_downloads.length}件の論文をダウンロードしました`);
+        // すべての論文が既にダウンロード済みの場合、特別なメッセージを表示
+        if (response.all_already_downloaded) {
+          showSuccess(response.message || '選択した論文はすべてダウンロード済みです');
+        } else {
+          showSuccess(`${response.successful_downloads.length}件の論文をダウンロードしました`);
+        }
         await refreshPaperList();
       }
     } catch (e) {
@@ -194,7 +199,7 @@ const HomePage: React.FC = () => {
 const DownloadStats: React.FC = () => {
   const [stats, setStats] = useState<DownloadStatsResponse | null>(null);
   const [loading, setLoading] = useState(false);
-  const [isJournalBreakdownOpen, setJournalBreakdownOpen] = useState(true);
+  const [isJournalBreakdownOpen, setJournalBreakdownOpen] = useState(false);
 
   const loadStats = useCallback(async () => {
     setLoading(true);

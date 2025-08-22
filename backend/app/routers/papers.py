@@ -58,51 +58,33 @@ async def create_paper(
     db: Session = Depends(get_db)
 ):
     """
-    Search papers from external databases (Arxiv, PubMed)
+    Create a new paper in the database
     """
-    from ..services.search_service import SearchService
     try:
-        search_service = SearchService()
-        result_dict = await search_service.search_papers(search_request)
+        paper_service = PaperService(db)
         
-        papers_to_return = []
-        for paper_result in result_dict["papers"]:
-            # Check if this paper already exists in the DB
-            existing_paper = None
-            if paper_result.arxiv_id:
-                existing_paper = PaperRepository(db).get_by_arxiv_id(paper_result.arxiv_id)
-            elif paper_result.pubmed_id:
-                existing_paper = PaperRepository(db).get_by_pubmed_id(paper_result.pubmed_id)
-
-            if existing_paper:
-                # If it exists, use the local data
-                papers_to_return.append(PaperResponse.from_orm(existing_paper))
-            else:
-                # If not, create a PaperResponse from the search result
-                papers_to_return.append(
-                    PaperResponse(
-                        title=paper_result.title,
-                        authors=paper_result.authors,
-                        journal=paper_result.journal,
-                        published_date=paper_result.published_date or date.today(),
-                        abstract=paper_result.abstract,
-                        source=paper_result.source,
-                        arxiv_id=paper_result.arxiv_id,
-                        pubmed_id=paper_result.pubmed_id,
-                        is_downloaded=False
-                    )
-                )
-
-        result_dict["papers"] = papers_to_return
-        return result_dict
+        # 既存の論文をチェック
+        existing_paper = None
+        if paper.arxiv_id:
+            existing_paper = paper_service.paper_repo.get_by_arxiv_id(paper.arxiv_id)
+        elif paper.pubmed_id:
+            existing_paper = paper_service.paper_repo.get_by_pubmed_id(paper.pubmed_id)
         
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        if existing_paper:
+            # 既存の論文がある場合はそれを返す
+            return PaperResponse.from_orm(existing_paper)
+        
+        # 新しい論文を作成
+        paper_data = paper.dict()
+        created_paper = paper_service.create_paper(paper_data)
+        
+        if not created_paper:
+            raise HTTPException(status_code=500, detail="Failed to create paper")
+        
+        return PaperResponse.from_orm(created_paper)
+        
     except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Search failed: {str(e)}"
-        )
+        raise HTTPException(status_code=500, detail=f"Failed to create paper: {str(e)}")
 
 @router.get("/download-stats", response_model=DownloadStatsResponse)
 async def get_download_stats(db: Session = Depends(get_db)):
@@ -115,6 +97,22 @@ async def get_download_stats(db: Session = Depends(get_db)):
         return DownloadStatsResponse(**stats)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to get download stats: {str(e)}")
+
+
+@router.post("/download", response_model=PaperDownloadResponse)
+async def download_papers(
+    download_request: PaperDownloadRequest,
+    db: Session = Depends(get_db)
+):
+    """
+    Download PDFs for multiple papers.
+    """
+    try:
+        paper_service = PaperService(db)
+        result = await paper_service.download_papers_batch(download_request.paper_ids)
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to download papers: {str(e)}")
 
 
 # Other endpoints remain the same...
